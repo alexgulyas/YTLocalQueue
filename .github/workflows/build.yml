@@ -1,0 +1,36 @@
+name: Build YTLocalQueue
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Theos
+        uses: theos/actions/setup@main
+        with:
+          ios-sdk: '16.5'
+
+      - name: Clone YouTubeHeader
+        run: |
+          mkdir -p Headers
+          git clone https://github.com/PoomSmart/YouTubeHeader.git Headers/YouTubeHeader
+
+      - name: Build package
+        run: make package THEOS_PACKAGE_SCHEME=rootless
+
+      - name: Extract dylib
+        run: |
+          mkdir -p out
+          dpkg-deb -x packages/*.deb extracted/
+          find extracted -name "*.dylib" -exec cp {} out/ \;
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTLocalQueue-dylib
+          path: out/*.dylib
